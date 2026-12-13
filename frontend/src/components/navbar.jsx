@@ -1,27 +1,22 @@
-
 import "./Navbar.css";
-
 function Navbar() {
     return (
         <nav className="navbar">
 
-            {/* Website Logo */}
-            <div className="navbar-brand">
-                CodeArena
+            <div className="logo">
+                CodeArena<span>.</span>
             </div>
 
-            {/* Navigation Links */}
-            <div className="navbar-links">
-                <a href="/">Home</a>
-                <a href="/problems">Problems</a>
-                <a href="/contests">Contests</a>
-                <a href="/leaderboard">Leaderboard</a>
+            <div className="nav-links">
+                <a href="#home">Home</a>
+                <a href="#problems">Problems</a>
+                <a href="#contests">Contests</a>
+                <a href="#leaderboard">Leaderboard</a>
             </div>
 
-            {/* Authentication Buttons */}
-            <div className="navbar-actions">
+            <div className="nav-buttons">
                 <button className="login-btn">Login</button>
-                <button className="register-btn">Register</button>
+                <button className="signup-btn">Sign Up</button>
             </div>
 
         </nav>

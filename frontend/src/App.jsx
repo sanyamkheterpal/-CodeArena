@@ -1,18 +1,14 @@
-
+import Hero from "./components/Hero";
 import Navbar from "./components/navbar";
+import ProblemsSection from "./components/ProblemsSection";
 
 function App() {
     return (
-        <div>
+        <>
             <Navbar />
-
-            <h1>Welcome to CodeArena</h1>
-
-            <p>
-                Your journey towards becoming a better programmer starts here.
-            </p>
-        </div>
+            <Hero />
+              <ProblemsSection />
+        </>
     );
 }
-
 export default App;
