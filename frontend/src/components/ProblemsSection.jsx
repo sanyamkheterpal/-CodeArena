@@ -1,9 +1,10 @@
-
+import { useNavigate } from "react-router-dom";
 import ProblemCard from "./ProblemCard";
 import "./ProblemsSection.css";
 import { useState } from "react";
 
 function ProblemsSection() {
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [difficulty, setDifficulty] = useState("All");
 
@@ -88,15 +89,16 @@ function ProblemsSection() {
         onChange={(e) => setSearch(e.target.value)}
       />
 
-      {filteredProblems.map((problem) => (
-        <ProblemCard
-          key={problem.id}
-          title={problem.title}
-          topic={problem.topic}
-          difficulty={problem.difficulty}
-          acceptance={problem.acceptance}
-        />
-      ))}
+     {filteredProblems.map((problem) => (
+  <ProblemCard
+    key={problem.id}
+    title={problem.title}
+    topic={problem.topic}
+    difficulty={problem.difficulty}
+    acceptance={problem.acceptance}
+    onClick={() => navigate(`/problem/${problem.id}`)}
+  />
+))}
 
       {filteredProblems.length === 0 && (
         <p>No problems found.</p>

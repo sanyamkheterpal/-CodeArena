@@ -20,9 +20,12 @@ function ProblemCard(props) {
                 </span>
             </div>
 
-            <button className="solve-btn">
-                Solve Problem
-            </button>
+            <button
+    className="solve-btn"
+    onClick={props.onClick}
+>
+    Solve Problem
+</button>
 
         </div>
     );
