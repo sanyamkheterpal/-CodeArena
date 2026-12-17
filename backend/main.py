@@ -2,7 +2,7 @@
 from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import text
-
+from security import hash_password
 from database import engine, Base, SessionLocal
 from models import User
 from schemas import UserCreate
