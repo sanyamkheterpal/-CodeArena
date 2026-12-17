@@ -2,15 +2,17 @@
 from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import text
-from security import hash_password
+from auth import get_current_user
 from database import engine, Base, SessionLocal
 from models import User
-from schemas import UserCreate
-from auth import hash_password
+from schemas import UserCreate, UserLogin
+from security import hash_password, verify_password
+from auth import create_access_token
 
 import models
 
 app = FastAPI()
+
 
 # Database session
 def get_db():
@@ -20,8 +22,10 @@ def get_db():
     finally:
         db.close()
 
+
 # Create database tables
 Base.metadata.create_all(bind=engine)
+
 
 @app.get("/")
 def home():
@@ -29,6 +33,7 @@ def home():
         "message": "Welcome to CodeArena Backend!",
         "status": "Running"
     }
+
 
 @app.get("/health")
 def health_check():
@@ -47,6 +52,7 @@ def health_check():
             "database": "disconnected",
             "error": str(e)
         }
+
 
 # User registration
 @app.post("/register")
@@ -76,4 +82,59 @@ def register(user: UserCreate, db: Session = Depends(get_db)):
         "message": "User registered successfully",
         "user_id": new_user.id,
         "username": new_user.username
+    }
+
+
+# User login with JWT
+@app.post("/login")
+def login(user: UserLogin, db: Session = Depends(get_db)):
+
+    existing_user = db.query(User).filter(
+        User.email == user.email
+    ).first()
+
+    if not existing_user:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password"
+        )
+
+    if not verify_password(
+        user.password,
+        existing_user.hashed_password
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password"
+        )
+
+    access_token = create_access_token(
+        data={"sub": str(existing_user.id)}
+    )
+
+    return {
+        "message": "Login successful",
+        "access_token": access_token,
+        "token_type": "bearer"
+    }
+
+@app.get("/profile")
+def get_profile(
+    user_id: str = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    current_user = db.query(User).filter(
+        User.id == int(user_id)
+    ).first()
+
+    if not current_user:
+        raise HTTPException(
+            status_code=404,
+            detail="User not found"
+        )
+
+    return {
+        "username": current_user.username,
+        "email": current_user.email,
+        "message": "Profile accessed successfully"
     }
