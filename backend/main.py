@@ -4,8 +4,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 from auth import get_current_user
 from database import engine, Base, SessionLocal
-from models import User
-from schemas import UserCreate, UserLogin
+from models import User , Problem
+from schemas import UserCreate, UserLogin , ProblemCreate
 from security import hash_password, verify_password
 from auth import create_access_token
 
@@ -138,3 +138,51 @@ def get_profile(
         "email": current_user.email,
         "message": "Profile accessed successfully"
     }
+
+@app.post("/problems")
+def create_problem(
+    problem: ProblemCreate,
+    db: Session = Depends(get_db)
+):
+    new_problem = Problem(
+        title=problem.title,
+        description=problem.description,
+        difficulty=problem.difficulty,
+        constraints=problem.constraints,
+        sample_input=problem.sample_input,
+        sample_output=problem.sample_output
+    )
+
+    db.add(new_problem)
+    db.commit()
+    db.refresh(new_problem)
+
+    return {
+        "message": "Problem created successfully",
+        "problem_id": new_problem.id,
+        "title": new_problem.title
+    }
+
+@app.get("/problems")
+def get_problems(db: Session = Depends(get_db)):
+
+    problems = db.query(Problem).all()
+
+    return problems
+
+@app.get("/problems/{problem_id}")
+def get_problem(
+    problem_id: int,
+    db: Session = Depends(get_db)
+):
+    problem = db.query(Problem).filter(
+        Problem.id == problem_id
+    ).first()
+
+    if not problem:
+        raise HTTPException(
+            status_code=404,
+            detail="Problem not found"
+        )
+
+    return problem
