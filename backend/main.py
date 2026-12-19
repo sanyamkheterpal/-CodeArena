@@ -9,6 +9,7 @@ from schemas import UserCreate, UserLogin , ProblemCreate
 from security import hash_password, verify_password
 from auth import create_access_token
 
+
 import models
 
 app = FastAPI()
@@ -164,9 +165,19 @@ def create_problem(
     }
 
 @app.get("/problems")
-def get_problems(db: Session = Depends(get_db)):
+def get_problems(
+    difficulty: str = None,
+    search: str = None,
+    db: Session = Depends(get_db)
+):
+    query = db.query(Problem)
 
-    problems = db.query(Problem).all()
+    if difficulty:
+      query = query.filter(Problem.difficulty.ilike(difficulty))
+    if search:
+        query = query.filter(Problem.title.ilike(f"%{search}%"))
+
+    problems = query.all()
 
     return problems
 
