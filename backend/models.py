@@ -1,4 +1,5 @@
-from sqlalchemy import Column, Integer, String, Text
+from sqlalchemy import Column, Integer, String, Text, ForeignKey
+from sqlalchemy.orm import relationship
 
 from database import Base
 
@@ -9,6 +10,8 @@ class User(Base):
     username = Column(String, unique=True, nullable=False)
     email = Column(String, unique=True, nullable=False)
     hashed_password = Column(String, nullable=False)
+    problems = relationship("Problem", back_populates="creator")
+
 
 class Problem(Base):
     __tablename__ = "problems"
@@ -20,3 +23,7 @@ class Problem(Base):
     constraints = Column(Text)
     sample_input = Column(Text)
     sample_output = Column(Text)
+
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+
+    creator = relationship("User", back_populates="problems")

@@ -1,18 +1,25 @@
 
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import text
-from auth import get_current_user
+
 from database import engine, Base, SessionLocal
-from models import User , Problem
-from schemas import UserCreate, UserLogin , ProblemCreate
+from models import User, Problem
+from schemas import (
+    UserCreate,
+    UserLogin,
+    ProblemCreate,
+    ProblemResponse,
+    ProblemListResponse
+)
 from security import hash_password, verify_password
-from auth import create_access_token
+from auth import get_current_user, create_access_token
 
-
-import models
 
 app = FastAPI()
+
+# Create database tables
+Base.metadata.create_all(bind=engine)
 
 
 # Database session
@@ -22,10 +29,6 @@ def get_db():
         yield db
     finally:
         db.close()
-
-
-# Create database tables
-Base.metadata.create_all(bind=engine)
 
 
 @app.get("/")
@@ -58,7 +61,6 @@ def health_check():
 # User registration
 @app.post("/register")
 def register(user: UserCreate, db: Session = Depends(get_db)):
-
     existing_user = db.query(User).filter(
         User.email == user.email
     ).first()
@@ -89,7 +91,6 @@ def register(user: UserCreate, db: Session = Depends(get_db)):
 # User login with JWT
 @app.post("/login")
 def login(user: UserLogin, db: Session = Depends(get_db)):
-
     existing_user = db.query(User).filter(
         User.email == user.email
     ).first()
@@ -119,6 +120,8 @@ def login(user: UserLogin, db: Session = Depends(get_db)):
         "token_type": "bearer"
     }
 
+
+# Protected profile route
 @app.get("/profile")
 def get_profile(
     user_id: str = Depends(get_current_user),
@@ -140,10 +143,13 @@ def get_profile(
         "message": "Profile accessed successfully"
     }
 
+
+# Create a problem (protected route)
 @app.post("/problems")
 def create_problem(
     problem: ProblemCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user_id: str = Depends(get_current_user)
 ):
     new_problem = Problem(
         title=problem.title,
@@ -152,6 +158,7 @@ def create_problem(
         constraints=problem.constraints,
         sample_input=problem.sample_input,
         sample_output=problem.sample_output
+        user_id=int(user_id)
     )
 
     db.add(new_problem)
@@ -164,24 +171,45 @@ def create_problem(
         "title": new_problem.title
     }
 
-@app.get("/problems")
+
+# Get problems with filtering, search and pagination
+@app.get("/problems", response_model=ProblemListResponse)
 def get_problems(
     difficulty: str = None,
     search: str = None,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(10, ge=1, le=100),
     db: Session = Depends(get_db)
 ):
     query = db.query(Problem)
 
     if difficulty:
-      query = query.filter(Problem.difficulty.ilike(difficulty))
+        query = query.filter(
+            Problem.difficulty.ilike(difficulty)
+        )
+
     if search:
-        query = query.filter(Problem.title.ilike(f"%{search}%"))
+        query = query.filter(
+            Problem.title.ilike(f"%{search}%")
+        )
 
-    problems = query.all()
+    total = query.count()
 
-    return problems
+    problems = query.offset(skip).limit(limit).all()
 
-@app.get("/problems/{problem_id}")
+    return {
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+        "problems": problems
+    }
+
+
+# Get a single problem by ID
+@app.get(
+    "/problems/{problem_id}",
+    response_model=ProblemResponse
+)
 def get_problem(
     problem_id: int,
     db: Session = Depends(get_db)
