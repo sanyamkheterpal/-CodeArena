@@ -1,4 +1,4 @@
-
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import text
@@ -17,7 +17,13 @@ from auth import get_current_user, create_access_token
 
 
 app = FastAPI()
-
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 # Create database tables
 Base.metadata.create_all(bind=engine)
 
@@ -157,7 +163,7 @@ def create_problem(
         difficulty=problem.difficulty,
         constraints=problem.constraints,
         sample_input=problem.sample_input,
-        sample_output=problem.sample_output
+        sample_output=problem.sample_output,
         user_id=int(user_id)
     )
 

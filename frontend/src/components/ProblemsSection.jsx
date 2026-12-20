@@ -1,110 +1,95 @@
+
 import { useNavigate } from "react-router-dom";
 import ProblemCard from "./ProblemCard";
 import "./ProblemsSection.css";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { getProblems } from "../services/api";
 
 function ProblemsSection() {
-  const navigate = useNavigate();
-  const [search, setSearch] = useState("");
-  const [difficulty, setDifficulty] = useState("All");
 
-  const problems = [
-    {
-      id: 1,
-      title: "Two Sum",
-      topic: "Array",
-      difficulty: "Easy",
-      acceptance: "49%",
-    },
-    {
-      id: 2,
-      title: "Longest Substring",
-      topic: "String",
-      difficulty: "Medium",
-      acceptance: "35%",
-    },
-    {
-      id: 3,
-      title: "Median of Two Sorted Arrays",
-      topic: "Array",
-      difficulty: "Hard",
-      acceptance: "42%",
-    },
-  ];
+    const navigate = useNavigate();
 
- const filteredProblems = problems.filter((problem) => {
-  const matchesSearch = problem.title
-    .toLowerCase()
-    .includes(search.toLowerCase());
+    const [search, setSearch] = useState("");
+    const [difficulty, setDifficulty] = useState("All");
 
-  const matchesDifficulty =
-    difficulty === "All" || problem.difficulty === difficulty;
+    const [problems, setProblems] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
-  return matchesSearch && matchesDifficulty;
-});
+    useEffect(() => {
 
-  return (
-    <section>
-      <h2>Popular Problems</h2>
+        const fetchProblems = async () => {
 
-      <p className="problem-count">
-  Showing {filteredProblems.length} of {problems.length} problems
-</p>
+            try {
+                setLoading(true);
+                setError("");
 
+                const data = await getProblems(search, difficulty);
 
-     <div className="difficulty-filters">
-  <button
-    className={difficulty === "All" ? "active" : ""}
-    onClick={() => setDifficulty("All")}
-  >
-    All
-  </button>
+                setProblems(data.problems);
 
-  <button
-    className={difficulty === "Easy" ? "active" : ""}
-    onClick={() => setDifficulty("Easy")}
-  >
-    Easy
-  </button>
+            } catch (err) {
+                setError(err.message);
+            } finally {
+                setLoading(false);
+            }
+        };
 
-  <button
-    className={difficulty === "Medium" ? "active" : ""}
-    onClick={() => setDifficulty("Medium")}
-  >
-    Medium
-  </button>
+        fetchProblems();
 
-  <button
-    className={difficulty === "Hard" ? "active" : ""}
-    onClick={() => setDifficulty("Hard")}
-  >
-    Hard
-  </button>
-</div>
+    }, [search, difficulty]);
 
-      <input
-        type="text"
-        placeholder="Search problems..."
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-      />
+    return (
+        <section>
 
-     {filteredProblems.map((problem) => (
-  <ProblemCard
-    key={problem.id}
-    title={problem.title}
-    topic={problem.topic}
-    difficulty={problem.difficulty}
-    acceptance={problem.acceptance}
-    onClick={() => navigate(`/problem/${problem.id}`)}
-  />
-))}
+            <h2>Popular Problems</h2>
 
-      {filteredProblems.length === 0 && (
-        <p>No problems found.</p>
-      )}
-    </section>
-  );
+            <p className="problem-count">
+                Showing {problems.length} problems
+            </p>
+
+            <div className="difficulty-filters">
+
+                {["All", "Easy", "Medium", "Hard"].map((level) => (
+                    <button
+                        key={level}
+                        className={difficulty === level ? "active" : ""}
+                        onClick={() => setDifficulty(level)}
+                    >
+                        {level}
+                    </button>
+                ))}
+
+            </div>
+
+            <input
+                type="text"
+                placeholder="Search problems..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+            />
+
+            {loading && <p>Loading problems...</p>}
+
+            {error && <p>{error}</p>}
+
+            {!loading && !error && problems.map((problem) => (
+
+                <ProblemCard
+                    key={problem.id}
+                    title={problem.title}
+                    difficulty={problem.difficulty}
+                    onClick={() => navigate(`/problem/${problem.id}`)}
+                />
+
+            ))}
+
+            {!loading && !error && problems.length === 0 && (
+                <p>No problems found.</p>
+            )}
+
+        </section>
+    );
 }
 
 export default ProblemsSection;

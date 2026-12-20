@@ -1,10 +1,22 @@
 
 import "./ProblemDetails.css";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
+import { getProblem } from "../services/api";
+
 function ProblemDetails() {
+
+    const { id } = useParams();
+
     const [language, setLanguage] = useState("cpp");
+    const [problem, setProblem] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
+    const [output, setOutput] = useState("");
+
     const starterCode = {
-  cpp: `#include <iostream>
+        cpp: `#include <iostream>
 using namespace std;
 
 int main() {
@@ -12,111 +24,140 @@ int main() {
     return 0;
 }`,
 
-  python: `def twoSum(nums, target):
+        python: `def solution():
     # Write your solution here
     pass`,
 
-  java: `class Solution {
-    public int[] twoSum(int[] nums, int target) {
+        java: `class Solution {
+    public void solution() {
         // Write your solution here
-        return new int[]{};
     }
 }`
-};
+    };
 
-const [code, setCode] = useState(starterCode.cpp);
-const [output, setOutput] = useState("");
-function handleLanguageChange(e) {
-  const selectedLanguage = e.target.value;
+    const [code, setCode] = useState(starterCode.cpp);
 
-  setLanguage(selectedLanguage);
-  setCode(starterCode[selectedLanguage]);
-}
-  return (
-    <div className="problem-page">
+    // Fetch problem from backend
+    useEffect(() => {
 
-      <h1>Two Sum</h1>
+        async function fetchProblem() {
 
-      <div className="problem-tags">
-        <span className="difficulty">Easy</span>
-        <span>Array</span>
-        <span>Hash Table</span>
-      </div>
+            try {
+                setLoading(true);
+                setError("");
 
-      <h2>Description</h2>
+                const data = await getProblem(id);
+                setProblem(data);
 
-      <p>
-        Given an array of integers nums and an integer target,
-        return the indices of the two numbers such that they
-        add up to target.
-      </p>
+            } catch (err) {
+                setError(err.message);
+            } finally {
+                setLoading(false);
+            }
+        }
 
-      <p>
-        You may assume that each input would have exactly
-        one solution, and you may not use the same element twice.
-      </p>
+        fetchProblem();
 
-<h2>Examples</h2>
+    }, [id]);
 
-<div className="example-box">
-  <h3>Example 1:</h3>
-  <p>Input: nums = [2,7,11,15], target = 9</p>
-  <p>Output: [0,1]</p>
-  <p>Explanation: nums[0] + nums[1] = 9.</p>
-</div>
+    function handleLanguageChange(e) {
 
-<div className="example-box">
-  <h3>Example 2:</h3>
-  <p>Input: nums = [3,2,4], target = 6</p>
-  <p>Output: [1,2]</p>
-</div>
+        const selectedLanguage = e.target.value;
 
-<h2>Constraints</h2>
+        setLanguage(selectedLanguage);
+        setCode(starterCode[selectedLanguage]);
+    }
 
-<ul className="constraints">
-  <li>2 ≤ nums.length ≤ 10⁴</li>
-  <li>-10⁹ ≤ nums[i] ≤ 10⁹</li>
-  <li>-10⁹ ≤ target ≤ 10⁹</li>
-  <li>Only one valid answer exists.</li>
-</ul>
+    if (loading) {
+        return <p>Loading problem...</p>;
+    }
 
+    if (error) {
+        return <p>{error}</p>;
+    }
 
-<h2>Code Editor</h2>
+    if (!problem) {
+        return <p>Problem not found.</p>;
+    }
 
-<div className="editor-toolbar">
- <select value={language} onChange={handleLanguageChange}>
-  <option value="cpp">C++</option>
-  <option value="python">Python</option>
-  <option value="java">Java</option>
-</select>
-</div>
+    return (
 
-<textarea
-  className="code-editor"
-  value={code}
-  onChange={(e) => setCode(e.target.value)}
-/>
+        <div className="problem-page">
 
-<div className="editor-buttons">
-  <button
-    className="run-btn"
-    onClick={() => setOutput("Code execution will be connected to the backend soon.")}
-  >
-    Run Code
-  </button>
+            <h1>{problem.title}</h1>
 
-  <button
-    className="submit-btn"
-    onClick={() => setOutput("Submission system will be connected soon.")}
-  >
-    Submit
-  </button>
-</div>
+            <div className="problem-tags">
+                <span className="difficulty">
+                    {problem.difficulty}
+                </span>
+            </div>
 
-<p className="output-message">{output}</p>
+            <h2>Description</h2>
 
-    </div>
-  );
+            <p>{problem.description}</p>
+
+            <h2>Example</h2>
+
+            <div className="example-box">
+
+                <h3>Sample Input:</h3>
+                <pre>{problem.sample_input || "Not provided"}</pre>
+
+                <h3>Sample Output:</h3>
+                <pre>{problem.sample_output || "Not provided"}</pre>
+
+            </div>
+
+            <h2>Constraints</h2>
+
+            <p>
+                {problem.constraints || "No constraints provided."}
+            </p>
+
+            <h2>Code Editor</h2>
+
+            <div className="editor-toolbar">
+
+                <select
+                    value={language}
+                    onChange={handleLanguageChange}
+                >
+                    <option value="cpp">C++</option>
+                    <option value="python">Python</option>
+                    <option value="java">Java</option>
+                </select>
+
+            </div>
+
+            <textarea
+                className="code-editor"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+            />
+
+            <div className="editor-buttons">
+
+                <button
+                    className="run-btn"
+                    onClick={() => setOutput("Code execution will be connected to the backend soon.")}
+                >
+                    Run Code
+                </button>
+
+                <button
+                    className="submit-btn"
+                    onClick={() => setOutput("Submission system will be connected soon.")}
+                >
+                    Submit
+                </button>
+
+            </div>
+
+            <p className="output-message">{output}</p>
+
+        </div>
+
+    );
 }
 
 export default ProblemDetails;
