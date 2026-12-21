@@ -2,6 +2,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import text
+from execution import execute_code
+from requests.exceptions import RequestException
 
 from database import engine, Base, SessionLocal
 from models import User, Problem
@@ -10,7 +12,9 @@ from schemas import (
     UserLogin,
     ProblemCreate,
     ProblemResponse,
-    ProblemListResponse
+    ProblemListResponse,
+    ExecutionRequest,
+    ExecutionResponse
 )
 from security import hash_password, verify_password
 from auth import get_current_user, create_access_token
@@ -181,7 +185,7 @@ def create_problem(
 # Get problems with filtering, search and pagination
 @app.get("/problems", response_model=ProblemListResponse)
 def get_problems(
-    difficulty: str = None,
+    difficulty: str | None,
     search: str = None,
     skip: int = Query(0, ge=0),
     limit: int = Query(10, ge=1, le=100),
@@ -231,3 +235,39 @@ def get_problem(
         )
 
     return problem
+
+
+# Execute user code using Judge0
+@app.post("/execute", response_model=ExecutionResponse)
+def run_code(
+    request: ExecutionRequest,
+    user_id: str = Depends(get_current_user)
+):
+    try:
+        result = execute_code(
+            source_code=request.source_code,
+            language=request.language,
+            stdin=request.stdin
+        )
+
+        return result
+
+   
+    except ValueError as e:
+        raise HTTPException(
+            status_code=400,
+            detail=str(e)
+        )
+
+    except RequestException as e:
+        print("JUDGE0 ERROR:", repr(e))
+        raise HTTPException(
+            status_code=502,
+            detail="Judge0 connection failed. Check backend terminal."
+        )
+
+    except RuntimeError as e:
+        raise HTTPException(
+            status_code=502,
+            detail=str(e)
+        )

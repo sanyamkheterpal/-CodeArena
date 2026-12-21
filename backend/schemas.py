@@ -41,3 +41,19 @@ class ProblemListResponse(BaseModel):
     skip: int
     limit: int
     problems: list[ProblemResponse]
+
+
+# Code execution request
+class ExecutionRequest(BaseModel):
+    source_code: str = Field(min_length=1, max_length=20000)
+    language: Literal["cpp", "python", "java"]
+    stdin: str = ""
+
+
+# Code execution response
+class ExecutionResponse(BaseModel):
+    status: str
+    stdout: str | None = None
+    stderr: str | None = None
+    compile_output: str | None = None
+    time: str | None = None
