@@ -1,78 +1,68 @@
 
+import os
 import requests
-import time
+from dotenv import load_dotenv
 
-JUDGE0_URL = "https://ce.judge0.com"
+load_dotenv()
 
-# Language IDs from our Judge0 language list
-LANGUAGE_IDS = {
-    "cpp": 105,
-    "python": 100,
-    "java": 91
+ONLINECOMPILER_URL = "https://api.onlinecompiler.io/api/run-code-sync/"
+
+API_KEY = os.getenv("ONLINECOMPILER_API_KEY")
+
+LANGUAGE_COMPILERS = {
+    "cpp": "g++-15",
+    "python": "python-3.14",
+    "java": "openjdk-25"
 }
 
 
 def execute_code(source_code, language, stdin=""):
 
-    # Find Judge0 language ID
-    language_id = LANGUAGE_IDS.get(language)
+    if not API_KEY:
+        raise RuntimeError("OnlineCompiler API key not configured")
 
-    if not language_id:
+    compiler = LANGUAGE_COMPILERS.get(language)
+
+    if not compiler:
         raise ValueError("Unsupported programming language")
 
-    # Send code to Judge0
-    response = requests.post(
-        f"{JUDGE0_URL}/submissions",
-        params={
-            "base64_encoded": "false",
-            "wait": "false"
-        },
-        json={
-            "source_code": source_code,
-            "language_id": language_id,
-            "stdin": stdin
-        },
-        timeout=15
-    )
+    headers = {
+        "Authorization": API_KEY,
+        "Content-Type": "application/json"
+    }
 
-    response.raise_for_status()
+    payload = {
+        "compiler": compiler,
+        "code": source_code,
+        "input": stdin
+    }
 
-    token = response.json().get("token")
-
-    if not token:
-        raise RuntimeError("Judge0 did not return a submission token")
-
-    # Check execution result
-    for _ in range(15):
-
-        result = requests.get(
-            f"{JUDGE0_URL}/submissions/{token}",
-            params={"base64_encoded": "false"},
-            timeout=15
+    try:
+        response = requests.post(
+            ONLINECOMPILER_URL,
+            headers=headers,
+            json=payload,
+            timeout=60
         )
 
-        result.raise_for_status()
-        data = result.json()
+        response.raise_for_status()
 
-        status = data.get("status", {})
+        data = response.json()
 
-        # 1 = In Queue, 2 = Processing
-        if status.get("id") not in [1, 2]:
+        return {
+            "status": (
+                "Accepted"
+                if data.get("status") == "success"
+                and data.get("exit_code") == 0
+                else "Error"
+            ),
+            "stdout": data.get("output"),
+            "stderr": data.get("error"),
+            "compile_output": None,
+            "time": data.get("time")
+        }
 
-            return {
-                "status": status.get("description", "Unknown"),
-                "stdout": data.get("stdout"),
-                "stderr": data.get("stderr"),
-                "compile_output": data.get("compile_output"),
-                "time": data.get("time")
-            }
-
-        time.sleep(1)
-
-    return {
-        "status": "Processing",
-        "stdout": None,
-        "stderr": None,
-        "compile_output": None,
-        "time": None
-    }
+    except requests.exceptions.RequestException as e:
+        raise RuntimeError(
+            f"OnlineCompiler API request failed: {str(e)}"
+        )
