@@ -2,7 +2,7 @@
 import "./ProblemDetails.css";
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import { getProblem } from "../services/api";
+import { getProblem, executeCode } from "../services/api";
 
 function ProblemDetails() {
 
@@ -13,7 +13,16 @@ function ProblemDetails() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
-    const [output, setOutput] = useState("");
+    const [code, setCode] = useState(`#include <iostream>
+using namespace std;
+
+int main() {
+    return 0;
+}`);
+
+    const [stdin, setStdin] = useState("");
+    const [output, setOutput] = useState(null);
+    const [executing, setExecuting] = useState(false);
 
     const starterCode = {
         cpp: `#include <iostream>
@@ -28,20 +37,16 @@ int main() {
     # Write your solution here
     pass`,
 
-        java: `class Solution {
-    public void solution() {
+        java: `class Main {
+    public static void main(String[] args) {
         // Write your solution here
     }
 }`
     };
 
-    const [code, setCode] = useState(starterCode.cpp);
-
-    // Fetch problem from backend
     useEffect(() => {
 
         async function fetchProblem() {
-
             try {
                 setLoading(true);
                 setError("");
@@ -61,27 +66,43 @@ int main() {
     }, [id]);
 
     function handleLanguageChange(e) {
-
         const selectedLanguage = e.target.value;
 
         setLanguage(selectedLanguage);
         setCode(starterCode[selectedLanguage]);
+        setOutput(null);
     }
 
-    if (loading) {
-        return <p>Loading problem...</p>;
+    async function handleRunCode() {
+
+        try {
+            setExecuting(true);
+            setOutput(null);
+
+            const result = await executeCode(
+                code,
+                language,
+                stdin
+            );
+
+            setOutput(result);
+
+        } catch (err) {
+            setOutput({
+                status: "Error",
+                stderr: err.message
+            });
+
+        } finally {
+            setExecuting(false);
+        }
     }
 
-    if (error) {
-        return <p>{error}</p>;
-    }
-
-    if (!problem) {
-        return <p>Problem not found.</p>;
-    }
+    if (loading) return <p>Loading problem...</p>;
+    if (error) return <p>{error}</p>;
+    if (!problem) return <p>Problem not found.</p>;
 
     return (
-
         <div className="problem-page">
 
             <h1>{problem.title}</h1>
@@ -93,26 +114,20 @@ int main() {
             </div>
 
             <h2>Description</h2>
-
             <p>{problem.description}</p>
 
             <h2>Example</h2>
 
             <div className="example-box">
-
                 <h3>Sample Input:</h3>
                 <pre>{problem.sample_input || "Not provided"}</pre>
 
                 <h3>Sample Output:</h3>
                 <pre>{problem.sample_output || "Not provided"}</pre>
-
             </div>
 
             <h2>Constraints</h2>
-
-            <p>
-                {problem.constraints || "No constraints provided."}
-            </p>
+            <p>{problem.constraints || "No constraints provided."}</p>
 
             <h2>Code Editor</h2>
 
@@ -135,28 +150,56 @@ int main() {
                 onChange={(e) => setCode(e.target.value)}
             />
 
+            <h3>Custom Input (stdin)</h3>
+
+            <textarea
+                value={stdin}
+                onChange={(e) => setStdin(e.target.value)}
+                placeholder="Enter input for your program..."
+            />
+
             <div className="editor-buttons">
 
                 <button
                     className="run-btn"
-                    onClick={() => setOutput("Code execution will be connected to the backend soon.")}
+                    onClick={handleRunCode}
+                    disabled={executing}
                 >
-                    Run Code
+                    {executing ? "Running..." : "Run Code"}
                 </button>
 
                 <button
                     className="submit-btn"
-                    onClick={() => setOutput("Submission system will be connected soon.")}
+                    onClick={() => alert("Submission system coming next!")}
                 >
                     Submit
                 </button>
 
             </div>
 
-            <p className="output-message">{output}</p>
+            {output && (
+                <div className="output-message">
+
+                    <h3>Execution Result: {output.status}</h3>
+
+                    <h4>Output:</h4>
+                    <pre>{output.stdout || "No output"}</pre>
+
+                    {output.stderr && (
+                        <>
+                            <h4>Error:</h4>
+                            <pre>{output.stderr}</pre>
+                        </>
+                    )}
+
+                    {output.time && (
+                        <p>Execution Time: {output.time}</p>
+                    )}
+
+                </div>
+            )}
 
         </div>
-
     );
 }
 
