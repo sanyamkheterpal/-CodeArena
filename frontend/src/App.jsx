@@ -5,6 +5,7 @@ import Hero from "./components/Hero";
 import Navbar from "./components/navbar";
 import ProblemsSection from "./components/ProblemsSection";
 import ProblemDetails from "./pages/ProblemDetails";
+import Login from "./pages/Login";
 
 function App() {
     return (
@@ -25,6 +26,11 @@ function App() {
                 <Route
                     path="/problem/:id"
                     element={<ProblemDetails />}
+                />
+
+                <Route
+                    path="/login"
+                    element={<Login />}
                 />
             </Routes>
         </>
