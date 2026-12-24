@@ -4,9 +4,10 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 from execution import execute_code
 from requests.exceptions import RequestException
+from models import User, Problem, TestCase, Submission
 
 from database import engine, Base, SessionLocal
-from models import User, Problem
+
 from schemas import (
     UserCreate,
     UserLogin,
@@ -14,7 +15,11 @@ from schemas import (
     ProblemResponse,
     ProblemListResponse,
     ExecutionRequest,
-    ExecutionResponse
+    ExecutionResponse,
+    TestCaseCreate,
+    TestCaseResponse,
+    SubmissionCreate,
+    SubmissionResponse
 )
 from security import hash_password, verify_password
 from auth import get_current_user, create_access_token
@@ -185,7 +190,7 @@ def create_problem(
 # Get problems with filtering, search and pagination
 @app.get("/problems", response_model=ProblemListResponse)
 def get_problems(
-    difficulty: str | None,
+    difficulty: str | None = None,
     search: str = None,
     skip: int = Query(0, ge=0),
     limit: int = Query(10, ge=1, le=100),
@@ -236,6 +241,40 @@ def get_problem(
 
     return problem
 
+# Add test case to a problem
+@app.post(
+    "/problems/{problem_id}/testcases",
+    response_model=TestCaseResponse
+)
+def create_test_case(
+    problem_id: int,
+    testcase: TestCaseCreate,
+    db: Session = Depends(get_db),
+    user_id: str = Depends(get_current_user)
+):
+    problem = db.query(Problem).filter(
+        Problem.id == problem_id
+    ).first()
+
+    if not problem:
+        raise HTTPException(
+            status_code=404,
+            detail="Problem not found"
+        )
+
+    new_testcase = TestCase(
+        problem_id=problem_id,
+        input=testcase.input,
+        expected_output=testcase.expected_output,
+        is_hidden=testcase.is_hidden
+    )
+
+    db.add(new_testcase)
+    db.commit()
+    db.refresh(new_testcase)
+
+    return new_testcase
+
 
 # Execute user code using Judge0
 @app.post("/execute", response_model=ExecutionResponse)
@@ -271,3 +310,86 @@ def run_code(
             status_code=502,
             detail=str(e)
         )
+
+# Submit solution and evaluate test cases
+@app.post(
+    "/problems/{problem_id}/submit",
+    response_model=SubmissionResponse
+)
+def submit_solution(
+    problem_id: int,
+    request: SubmissionCreate,
+    db: Session = Depends(get_db),
+    user_id: str = Depends(get_current_user)
+):
+    # 1. Check whether problem exists
+    problem = db.query(Problem).filter(
+        Problem.id == problem_id
+    ).first()
+
+    if not problem:
+        raise HTTPException(
+            status_code=404,
+            detail="Problem not found"
+        )
+
+    # 2. Fetch all test cases
+    test_cases = db.query(TestCase).filter(
+        TestCase.problem_id == problem_id
+    ).order_by(TestCase.id).all()
+
+    if not test_cases:
+        raise HTTPException(
+            status_code=400,
+            detail="No test cases available for this problem"
+        )
+
+    passed = 0
+    status = "Accepted"
+    execution_time = None
+
+    # 3. Run code against every test case
+    for testcase in test_cases:
+        result = execute_code(
+            source_code=request.source_code,
+            language=request.language,
+            stdin=testcase.input
+        )
+
+        execution_time = result.get("time")
+
+        if result.get("status") != "Accepted":
+            status = "Error"
+            break
+
+        actual_output = " ".join(
+            (result.get("stdout") or "").split()
+        )
+
+        expected_output = " ".join(
+            testcase.expected_output.split()
+        )
+
+        if actual_output != expected_output:
+            status = "Wrong Answer"
+            break
+
+        passed += 1
+
+    # 4. Save submission in database
+    new_submission = Submission(
+        user_id=int(user_id),
+        problem_id=problem_id,
+        source_code=request.source_code,
+        language=request.language,
+        status=status,
+        passed_testcases=passed,
+        total_testcases=len(test_cases),
+        execution_time=execution_time
+    )
+
+    db.add(new_submission)
+    db.commit()
+    db.refresh(new_submission)
+
+    return new_submission

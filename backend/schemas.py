@@ -57,3 +57,35 @@ class ExecutionResponse(BaseModel):
     stderr: str | None = None
     compile_output: str | None = None
     time: str | None = None
+
+    # Create a test case
+class TestCaseCreate(BaseModel):
+    input: str
+    expected_output: str
+    is_hidden: bool = True
+
+
+# Test case response
+class TestCaseResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    problem_id: int
+    input: str
+    expected_output: str
+    is_hidden: bool
+
+class SubmissionCreate(BaseModel):
+    source_code: str = Field(min_length=1, max_length=20000)
+    language: Literal["cpp", "python", "java"]
+
+
+class SubmissionResponse(BaseModel):
+    id: int
+    problem_id: int
+    status: str
+    passed_testcases: int
+    total_testcases: int
+    execution_time: str | None = None
+
+    model_config = ConfigDict(from_attributes=True)
