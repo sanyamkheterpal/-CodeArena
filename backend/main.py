@@ -357,7 +357,11 @@ def submit_solution(
         )
 
         execution_time = result.get("time")
-
+        
+        print("TEST CASE INPUT:", repr(testcase.input))
+        print("EXPECTED OUTPUT:", repr(testcase.expected_output))
+        print("ACTUAL OUTPUT:", repr(result.get("stdout")))
+        print("EXECUTION RESULT:", result)
         if result.get("status") != "Accepted":
             status = "Error"
             break
