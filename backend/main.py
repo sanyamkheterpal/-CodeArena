@@ -276,7 +276,7 @@ def create_test_case(
     return new_testcase
 
 
-# Execute user code using Judge0
+# Execute user code using OnlineCompiler
 @app.post("/execute", response_model=ExecutionResponse)
 def run_code(
     request: ExecutionRequest,
@@ -299,7 +299,7 @@ def run_code(
         )
 
     except RequestException as e:
-        print("JUDGE0 ERROR:", repr(e))
+        print("ONLINECOMPILER ERROR:", repr(e))
         raise HTTPException(
             status_code=502,
             detail="Judge0 connection failed. Check backend terminal."
