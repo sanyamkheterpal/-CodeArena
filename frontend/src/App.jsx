@@ -6,6 +6,7 @@ import Navbar from "./components/navbar";
 import ProblemsSection from "./components/ProblemsSection";
 import ProblemDetails from "./pages/ProblemDetails";
 import Login from "./pages/Login";
+import Profile from "./pages/Profile";
 
 function App() {
     return (
@@ -31,6 +32,11 @@ function App() {
                 <Route
                     path="/login"
                     element={<Login />}
+                />
+
+                <Route
+                    path="/profile"
+                    element={<Profile />}
                 />
             </Routes>
         </>

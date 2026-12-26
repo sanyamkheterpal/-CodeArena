@@ -2,10 +2,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { loginUser } from "../services/api";
+import { useAuth } from "../context/AuthContext";
 
 function Login() {
 
     const navigate = useNavigate();
+    const { login } = useAuth();
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -18,12 +20,12 @@ function Login() {
         try {
             setLoading(true);
             setError("");
+    const data = await loginUser(email, password);
 
-            await loginUser(email, password);
+    login(data.access_token);
 
-            alert("Login successful!");
-            navigate("/");
-
+    alert("Login successful!");
+    navigate("/");
         } catch (err) {
             setError(err.message);
         } finally {

@@ -88,3 +88,28 @@ export async function executeCode(source_code, language, stdin = "") {
 
     return data;
 }
+
+
+export async function getProfile() {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+        throw new Error("Please login first.");
+    }
+
+    const response = await fetch(`${API_URL}/profile`, {
+        method: "GET",
+        headers: {
+            "Authorization": `Bearer ${token}`
+        }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.detail || "Failed to fetch profile");
+    }
+
+    return data;
+}
+
