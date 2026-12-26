@@ -363,8 +363,8 @@ def submit_solution(
         print("ACTUAL OUTPUT:", repr(result.get("stdout")))
         print("EXECUTION RESULT:", result)
         if result.get("status") != "Accepted":
-            status = "Error"
-            break
+         status = result.get("status", "Runtime Error")
+         break
 
         actual_output = " ".join(
             (result.get("stdout") or "").split()

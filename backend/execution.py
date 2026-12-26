@@ -16,6 +16,49 @@ LANGUAGE_COMPILERS = {
 }
 
 
+def get_verdict(data, language):
+    exit_code = data.get("exit_code")
+    error = data.get("error") or ""
+
+    if exit_code == 0 and data.get("status") == "success":
+        return "Accepted"
+
+    if exit_code == 124:
+        return "Time Limit Exceeded"
+
+    if exit_code == 137:
+        return "Memory Limit Exceeded"
+
+    # Identify common compilation errors
+    compile_patterns = {
+        "cpp": [
+            "error:",
+            "fatal error:",
+            "undefined reference",
+            "collect2:"
+        ],
+        "python": [
+            "SyntaxError:",
+            "IndentationError:",
+            "TabError:"
+        ],
+        "java": [
+            "error:",
+            "cannot find symbol",
+            "illegal start of",
+            "reached end of file"
+        ]
+    }
+
+    if any(
+        pattern in error
+        for pattern in compile_patterns.get(language, [])
+    ):
+        return "Compilation Error"
+
+    return "Runtime Error"
+
+
 def execute_code(source_code, language, stdin=""):
 
     if not API_KEY:
@@ -49,16 +92,14 @@ def execute_code(source_code, language, stdin=""):
 
         data = response.json()
 
+        verdict = get_verdict(data, language)
+        error = data.get("error") or ""
+
         return {
-            "status": (
-                "Accepted"
-                if data.get("status") == "success"
-                and data.get("exit_code") == 0
-                else "Error"
-            ),
+            "status": verdict,
             "stdout": data.get("output"),
-            "stderr": data.get("error"),
-            "compile_output": None,
+            "stderr": error if verdict == "Runtime Error" else None,
+            "compile_output": error if verdict == "Compilation Error" else None,
             "time": data.get("time")
         }
 
