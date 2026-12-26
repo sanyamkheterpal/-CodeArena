@@ -19,7 +19,9 @@ from schemas import (
     TestCaseCreate,
     TestCaseResponse,
     SubmissionCreate,
-    SubmissionResponse
+    SubmissionResponse,
+    SubmissionDetailResponse,
+    SubmissionListResponse
 )
 from security import hash_password, verify_password
 from auth import get_current_user, create_access_token
@@ -397,3 +399,56 @@ def submit_solution(
     db.refresh(new_submission)
 
     return new_submission
+
+
+# Get submission history of logged-in user
+@app.get(
+    "/submissions",
+    response_model=SubmissionListResponse
+)
+def get_submissions(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(10, ge=1, le=100),
+    db: Session = Depends(get_db),
+    user_id: str = Depends(get_current_user)
+):
+    query = db.query(Submission).filter(
+        Submission.user_id == int(user_id)
+    )
+
+    total = query.count()
+
+    submissions = query.order_by(
+        Submission.id.desc()
+    ).offset(skip).limit(limit).all()
+
+    return {
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+        "submissions": submissions
+    }
+
+
+# Get details of an individual submission
+@app.get(
+    "/submissions/{submission_id}",
+    response_model=SubmissionDetailResponse
+)
+def get_submission_details(
+    submission_id: int,
+    db: Session = Depends(get_db),
+    user_id: str = Depends(get_current_user)
+):
+    submission = db.query(Submission).filter(
+        Submission.id == submission_id,
+        Submission.user_id == int(user_id)
+    ).first()
+
+    if not submission:
+        raise HTTPException(
+            status_code=404,
+            detail="Submission not found"
+        )
+
+    return submission

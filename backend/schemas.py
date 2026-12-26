@@ -89,3 +89,26 @@ class SubmissionResponse(BaseModel):
     execution_time: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# Detailed submission response
+class SubmissionDetailResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_id: int
+    problem_id: int
+    source_code: str
+    language: str
+    status: str
+    passed_testcases: int
+    total_testcases: int
+    execution_time: str | None = None
+
+
+# Submission history response
+class SubmissionListResponse(BaseModel):
+    total: int
+    skip: int
+    limit: int
+    submissions: list[SubmissionResponse]
