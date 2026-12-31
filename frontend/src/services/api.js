@@ -113,3 +113,29 @@ export async function getProfile() {
     return data;
 }
 
+
+export async function getSubmissions() {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+        throw new Error("Please login first.");
+    }
+
+    const response = await fetch(
+        `${API_URL}/submissions?skip=0&limit=10`,
+        {
+            method: "GET",
+            headers: {
+                "Authorization": `Bearer ${token}`
+            }
+        }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.detail || "Failed to fetch submissions");
+    }
+
+    return data;
+}
