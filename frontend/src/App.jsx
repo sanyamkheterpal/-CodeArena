@@ -4,9 +4,11 @@ import { Routes, Route } from "react-router-dom";
 import Hero from "./components/Hero";
 import Navbar from "./components/navbar";
 import ProblemsSection from "./components/ProblemsSection";
+
 import ProblemDetails from "./pages/ProblemDetails";
 import Login from "./pages/Login";
 import Profile from "./pages/Profile";
+import Submissions from "./pages/Submissions";
 
 function App() {
     return (
@@ -14,6 +16,7 @@ function App() {
             <Navbar />
 
             <Routes>
+                {/* Homepage */}
                 <Route
                     path="/"
                     element={
@@ -24,20 +27,30 @@ function App() {
                     }
                 />
 
+                {/* Problem Details */}
                 <Route
                     path="/problem/:id"
                     element={<ProblemDetails />}
                 />
 
+                {/* Login */}
                 <Route
                     path="/login"
                     element={<Login />}
                 />
 
+                {/* User Profile */}
                 <Route
                     path="/profile"
                     element={<Profile />}
                 />
+
+                {/* Submission History */}
+                <Route
+                    path="/submissions"
+                    element={<Submissions />}
+                />
+
             </Routes>
         </>
     );

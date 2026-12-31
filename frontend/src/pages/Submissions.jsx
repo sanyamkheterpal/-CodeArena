@@ -1,4 +1,4 @@
-
+import "./Submissions.css";
 import { useEffect, useState } from "react";
 import { getSubmissions } from "../services/api";
 
@@ -25,22 +25,37 @@ function Submissions() {
 
     }, []);
 
-    return (
-        <div>
-            <h1>My Submissions</h1>
+   
+return (
+    <div className="submissions-container">
 
-            {loading && <p>Loading submissions...</p>}
+        <h1>My Submissions</h1>
 
-            {error && <p>{error}</p>}
+        {loading && <p>Loading submissions...</p>}
 
-            {!loading && !error && submissions.length === 0 && (
-                <p>No submissions found.</p>
-            )}
+        {error && <p>{error}</p>}
 
-            {!loading && !error && submissions.length > 0 && (
-                <div>
-                    {submissions.map((submission) => (
-                        <div key={submission.id}>
+        {!loading && !error && submissions.length === 0 && (
+            <p>No submissions found.</p>
+        )}
+
+        {!loading && !error && submissions.length > 0 && (
+            <div>
+                {submissions.map((submission) => {
+
+                    let statusClass = "error";
+
+                    if (submission.status === "Accepted") {
+                        statusClass = "accepted";
+                    } else if (submission.status === "Wrong Answer") {
+                        statusClass = "wrong";
+                    }
+
+                    return (
+                        <div
+                            className="submission-card"
+                            key={submission.id}
+                        >
                             <h3>
                                 Submission #{submission.id}
                             </h3>
@@ -50,7 +65,10 @@ function Submissions() {
                             </p>
 
                             <p>
-                                Status: {submission.status}
+                                Status:{" "}
+                                <span className={`status ${statusClass}`}>
+                                    {submission.status}
+                                </span>
                             </p>
 
                             <p>
@@ -61,14 +79,11 @@ function Submissions() {
                             <p>
                                 Execution Time: {submission.execution_time}s
                             </p>
-
-                            <hr />
                         </div>
-                    ))}
-                </div>
-            )}
-        </div>
-    );
-}
+                    );
+                })}
+            </div>
+        )}
 
-export default Submissions;
+    </div>
+);
