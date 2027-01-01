@@ -19,12 +19,21 @@ function Navbar() {
                 CodeArena<span>.</span>
             </div>
 
-            <div className="nav-links">
-                <a href="/">Home</a>
-                <a href="/#problems">Problems</a>
-                <a href="/#contests">Contests</a>
-                <a href="/#leaderboard">Leaderboard</a>
-            </div>
+          <div className="nav-links">
+    <a href="/">Home</a>
+    <a href="/#problems">Problems</a>
+    <a href="/#contests">Contests</a>
+    <a href="/#leaderboard">Leaderboard</a>
+
+    {isLoggedIn && (
+        <button
+            className="nav-link-btn"
+            onClick={() => navigate("/submissions")}
+        >
+            Submissions
+        </button>
+    )}
+</div>
 
             <div className="nav-buttons">
 

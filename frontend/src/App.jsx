@@ -9,6 +9,7 @@ import ProblemDetails from "./pages/ProblemDetails";
 import Login from "./pages/Login";
 import Profile from "./pages/Profile";
 import Submissions from "./pages/Submissions";
+import SubmissionDetails from "./pages/SubmissionDetails";
 
 function App() {
     return (
@@ -16,7 +17,6 @@ function App() {
             <Navbar />
 
             <Routes>
-                {/* Homepage */}
                 <Route
                     path="/"
                     element={
@@ -27,30 +27,30 @@ function App() {
                     }
                 />
 
-                {/* Problem Details */}
                 <Route
                     path="/problem/:id"
                     element={<ProblemDetails />}
                 />
 
-                {/* Login */}
                 <Route
                     path="/login"
                     element={<Login />}
                 />
 
-                {/* User Profile */}
                 <Route
                     path="/profile"
                     element={<Profile />}
                 />
 
-                {/* Submission History */}
                 <Route
                     path="/submissions"
                     element={<Submissions />}
                 />
 
+                <Route
+                    path="/submissions/:id"
+                    element={<SubmissionDetails />}
+                />
             </Routes>
         </>
     );
