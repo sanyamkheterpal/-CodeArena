@@ -83,6 +83,7 @@ class SubmissionCreate(BaseModel):
 class SubmissionResponse(BaseModel):
     id: int
     problem_id: int
+    problem_title: str
     status: str
     passed_testcases: int
     total_testcases: int
@@ -98,12 +99,14 @@ class SubmissionDetailResponse(BaseModel):
     id: int
     user_id: int
     problem_id: int
+    problem_title: str
     source_code: str
     language: str
     status: str
     passed_testcases: int
     total_testcases: int
     execution_time: str | None = None
+    
 
 
 # Submission history response

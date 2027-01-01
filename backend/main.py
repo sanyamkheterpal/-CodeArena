@@ -402,6 +402,8 @@ def submit_solution(
 
 
 # Get submission history of logged-in user
+
+# Get submission history of logged-in user
 @app.get(
     "/submissions",
     response_model=SubmissionListResponse
@@ -412,16 +414,40 @@ def get_submissions(
     db: Session = Depends(get_db),
     user_id: str = Depends(get_current_user)
 ):
-    query = db.query(Submission).filter(
+    # 1. Join Submission and Problem tables
+    query = db.query(
+        Submission,
+        Problem.title.label("problem_title")
+    ).join(
+        Problem,
+        Submission.problem_id == Problem.id
+    ).filter(
         Submission.user_id == int(user_id)
     )
 
+    # 2. Count total submissions
     total = query.count()
 
-    submissions = query.order_by(
+    # 3. Fetch submissions with pagination
+    results = query.order_by(
         Submission.id.desc()
     ).offset(skip).limit(limit).all()
 
+    # 4. Prepare response data
+    submissions = []
+
+    for submission, problem_title in results:
+        submissions.append({
+            "id": submission.id,
+            "problem_id": submission.problem_id,
+            "problem_title": problem_title,
+            "status": submission.status,
+            "passed_testcases": submission.passed_testcases,
+            "total_testcases": submission.total_testcases,
+            "execution_time": submission.execution_time
+        })
+
+    # 5. Return response
     return {
         "total": total,
         "skip": skip,
@@ -430,7 +456,12 @@ def get_submissions(
     }
 
 
+
 # Get details of an individual submission
+@app.get(
+    "/submissions/{submission_id}",
+    response_model=SubmissionDetailResponse
+)
 @app.get(
     "/submissions/{submission_id}",
     response_model=SubmissionDetailResponse
@@ -440,15 +471,34 @@ def get_submission_details(
     db: Session = Depends(get_db),
     user_id: str = Depends(get_current_user)
 ):
-    submission = db.query(Submission).filter(
+    result = db.query(
+        Submission,
+        Problem.title.label("problem_title")
+    ).join(
+        Problem,
+        Submission.problem_id == Problem.id
+    ).filter(
         Submission.id == submission_id,
         Submission.user_id == int(user_id)
     ).first()
 
-    if not submission:
+    if not result:
         raise HTTPException(
             status_code=404,
             detail="Submission not found"
         )
 
-    return submission
+    submission, problem_title = result
+
+    return {
+        "id": submission.id,
+        "user_id": submission.user_id,
+        "problem_id": submission.problem_id,
+        "problem_title": problem_title,
+        "source_code": submission.source_code,
+        "language": submission.language,
+        "status": submission.status,
+        "passed_testcases": submission.passed_testcases,
+        "total_testcases": submission.total_testcases,
+        "execution_time": submission.execution_time
+    }
