@@ -139,3 +139,32 @@ export async function getSubmissions() {
 
     return data;
 }
+
+
+export async function getSubmissionDetails(id) {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+        throw new Error("Please login first.");
+    }
+
+    const response = await fetch(
+        `${API_URL}/submissions/${id}`,
+        {
+            method: "GET",
+            headers: {
+                "Authorization": `Bearer ${token}`
+            }
+        }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(
+            data.detail || "Failed to fetch submission details"
+        );
+    }
+
+    return data;
+}
